@@ -1,12 +1,14 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { isValidBirthYear } from "@/lib/auth/age";
+import { isMinor } from "@/lib/auth/age";
 import {
   clearSessionCookie,
   setSessionCookie,
   type SessionUser,
 } from "@/lib/auth/session";
-import { isMinor } from "@/lib/auth/age";
+import { setThemeCookie } from "@/lib/auth/preferences";
+import { resolveThemeId } from "@/lib/themes";
 import { clearActiveGroupCookie } from "@/lib/groups/service";
 
 const SALT_ROUNDS = 10;
@@ -24,6 +26,8 @@ function toSessionUser(user: {
   displayName: string;
   preferredLocale: string;
   birthYear: number;
+  avatarUrl: string | null;
+  themeId: string;
 }): SessionUser {
   return {
     userId: user.id,
@@ -32,6 +36,8 @@ function toSessionUser(user: {
     preferredLocale: user.preferredLocale,
     birthYear: user.birthYear,
     isMinor: isMinor(user.birthYear),
+    avatarUrl: user.avatarUrl,
+    themeId: user.themeId || "cl-night",
   };
 }
 
@@ -75,6 +81,7 @@ export async function registerUser(input: {
       });
       const session = toSessionUser(user);
       await setSessionCookie(session);
+      await setThemeCookie(resolveThemeId(user.themeId));
       return { ok: true, user: session, reactivated: true };
     }
 
@@ -94,6 +101,7 @@ export async function registerUser(input: {
 
   const session = toSessionUser(user);
   await setSessionCookie(session);
+  await setThemeCookie(resolveThemeId(user.themeId));
   return { ok: true, user: session, reactivated: false };
 }
 
@@ -127,6 +135,7 @@ export async function loginUser(input: {
 
   const session = toSessionUser(active);
   await setSessionCookie(session);
+  await setThemeCookie(resolveThemeId(active.themeId));
   return { ok: true, user: session, reactivated };
 }
 

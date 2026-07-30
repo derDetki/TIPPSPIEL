@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useEffectEvent } from "react";
 import { deleteChatAction, sendChatAction } from "@/app/actions/chat";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { Avatar } from "@/components/ui/avatar";
 
 export type ChatMessageView = {
   id: string;
@@ -10,6 +11,7 @@ export type ChatMessageView = {
   createdAt: string;
   userId: string;
   displayName: string;
+  avatarUrl: string | null;
 };
 
 export function ChatPanel({
@@ -73,35 +75,51 @@ export function ChatPanel({
             return (
               <div
                 key={message.id}
-                className={`max-w-[85%] rounded-md px-3 py-2 text-sm ${
-                  mine
-                    ? "ml-auto bg-gold-500/15 text-foreground"
-                    : "bg-night-800 text-silver-300"
+                className={`flex max-w-[90%] gap-2 ${
+                  mine ? "ml-auto flex-row-reverse" : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-[11px] tracking-wide text-muted">
-                    {mine ? labels.you : message.displayName} ·{" "}
-                    {new Intl.DateTimeFormat(locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }).format(new Date(message.createdAt))}
+                <Avatar
+                  name={message.displayName}
+                  src={message.avatarUrl}
+                  size="md"
+                  className="mt-0.5"
+                />
+                <div
+                  className={`rounded-md px-3 py-2 text-sm ${
+                    mine
+                      ? "bg-gold-500/15 text-foreground"
+                      : "bg-night-800 text-silver-300"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[11px] tracking-wide text-muted">
+                      {mine ? labels.you : message.displayName} ·{" "}
+                      {new Intl.DateTimeFormat(locale, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(new Date(message.createdAt))}
+                    </p>
+                    {mine ? (
+                      <form action={deleteChatAction}>
+                        <input
+                          type="hidden"
+                          name="messageId"
+                          value={message.id}
+                        />
+                        <ConfirmButton
+                          confirmMessage={labels.deleteConfirm}
+                          className="text-[11px] text-muted hover:text-danger"
+                        >
+                          {labels.delete}
+                        </ConfirmButton>
+                      </form>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap break-words">
+                    {message.body}
                   </p>
-                  {mine ? (
-                    <form action={deleteChatAction}>
-                      <input type="hidden" name="messageId" value={message.id} />
-                      <ConfirmButton
-                        confirmMessage={labels.deleteConfirm}
-                        className="text-[11px] text-muted hover:text-danger"
-                      >
-                        {labels.delete}
-                      </ConfirmButton>
-                    </form>
-                  ) : null}
                 </div>
-                <p className="mt-1 whitespace-pre-wrap break-words">
-                  {message.body}
-                </p>
               </div>
             );
           })

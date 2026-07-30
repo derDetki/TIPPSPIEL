@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth/session";
 import { getActiveGroupId, listUserGroups } from "@/lib/groups/service";
 import { listMatchesForGroup, getGroupStandings } from "@/lib/matches/predictions";
 import { ensureMockMatchesSeeded } from "@/lib/matches/seed";
+import { Avatar } from "@/components/ui/avatar";
+import { TeamCrest } from "@/components/teams/team-crest";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -26,6 +28,7 @@ export default async function DashboardPage({ params, searchParams }: Props) {
 
   let openTips: Awaited<ReturnType<typeof listMatchesForGroup>> = [];
   let myPoints = 0;
+  let topStandings: Awaited<ReturnType<typeof getGroupStandings>> = [];
 
   if (session && activeGroup) {
     await ensureMockMatchesSeeded();
@@ -36,6 +39,7 @@ export default async function DashboardPage({ params, searchParams }: Props) {
     });
     openTips = matches.filter((match) => match.open).slice(0, 4);
     const standings = await getGroupStandings(activeGroup.id);
+    topStandings = standings.slice(0, 3);
     myPoints =
       standings.find((row) => row.userId === session.userId)?.points ?? 0;
   }
@@ -100,9 +104,23 @@ export default async function DashboardPage({ params, searchParams }: Props) {
                       href={`/matches#match-${match.id}`}
                       className="flex items-center justify-between rounded-md px-2 py-2 text-sm hover:bg-night-700/40"
                     >
-                      <span>
-                        {match.homeTeam.shortName ?? match.homeTeam.name} vs{" "}
-                        {match.awayTeam.shortName ?? match.awayTeam.name}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="inline-flex items-center gap-1">
+                          <TeamCrest
+                            teamName={match.homeTeam.name}
+                            crestUrl={match.homeTeam.crestUrl}
+                            size="sm"
+                          />
+                          <TeamCrest
+                            teamName={match.awayTeam.name}
+                            crestUrl={match.awayTeam.crestUrl}
+                            size="sm"
+                          />
+                        </span>
+                        <span className="truncate text-base">
+                          {match.homeTeam.shortName ?? match.homeTeam.name} vs{" "}
+                          {match.awayTeam.shortName ?? match.awayTeam.name}
+                        </span>
                       </span>
                       <span className="text-xs text-muted">
                         {match.tip ? m("tipped") : m("openShort")}
@@ -126,6 +144,37 @@ export default async function DashboardPage({ params, searchParams }: Props) {
               </Link>
             </div>
             <p className="mt-3 text-sm text-muted">{t("standingsHint")}</p>
+            {topStandings.length > 0 ? (
+              <ul className="mt-3 space-y-2">
+                {topStandings.map((row, index) => {
+                  const medal =
+                    index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : null;
+                  return (
+                  <li
+                    key={row.userId}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex w-8 justify-center text-xl leading-none">
+                        {medal ?? (
+                          <span className="text-xs text-muted">{index + 1}.</span>
+                        )}
+                      </span>
+                      <Avatar
+                        name={row.displayName}
+                        src={row.avatarUrl}
+                        size="md"
+                      />
+                      <span className="truncate text-base">{row.displayName}</span>
+                    </span>
+                    <span className="font-mono text-base text-gold-400">
+                      {row.points}
+                    </span>
+                  </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </section>
         </div>
       )}

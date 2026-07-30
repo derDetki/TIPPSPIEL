@@ -13,12 +13,13 @@ export async function seedMockMatches(now = new Date()) {
         name: team.name,
         shortName: team.shortName,
         tla: team.tla,
-        crestUrl: null,
+        crestUrl: team.crestUrl,
       },
       update: {
         name: team.name,
         shortName: team.shortName,
         tla: team.tla,
+        crestUrl: team.crestUrl,
       },
     });
   }

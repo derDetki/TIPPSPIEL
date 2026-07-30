@@ -34,7 +34,7 @@ export async function listChatMessages(input: {
         : {}),
     },
     include: {
-      user: { select: { id: true, displayName: true } },
+      user: { select: { id: true, displayName: true, avatarUrl: true } },
     },
     orderBy: { createdAt: "asc" },
     take: input.take ?? 100,

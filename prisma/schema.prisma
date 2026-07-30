@@ -55,6 +55,8 @@ model User {
   email           String    @unique
   passwordHash    String
   displayName     String
+  avatarUrl       String?
+  themeId         String    @default("cl-night")
   birthYear       Int
   preferredLocale String    @default("de")
   deactivatedAt   DateTime?
@@ -70,6 +72,22 @@ model User {
   bountiesCreated Bounty[]               @relation("BountyCreator")
   bountyClaims    BountyClaim[]
   chatMessages    ChatMessage[]
+  contactMessages ContactMessage[]
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  topic     String
+  body      String
+  userId    String?
+  createdAt DateTime @default(now())
+  readAt    DateTime?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }
 
 model Group {

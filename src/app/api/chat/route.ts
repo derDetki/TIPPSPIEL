@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
       createdAt: m.createdAt.toISOString(),
       userId: m.user.id,
       displayName: m.user.displayName,
+      avatarUrl: m.user.avatarUrl,
     })),
   });
 }

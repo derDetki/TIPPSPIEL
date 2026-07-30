@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 
@@ -16,9 +16,10 @@ export type UploadResult =
   | { ok: true; url: string }
   | { ok: false; error: "missing" | "type" | "size" };
 
-export async function saveFunnyPhoto(
+async function saveImageUpload(
   file: File | null | undefined,
   userId: string,
+  subdir: "photos" | "avatars",
 ): Promise<UploadResult> {
   if (!file || file.size === 0) {
     return { ok: false, error: "missing" };
@@ -32,11 +33,37 @@ export async function saveFunnyPhoto(
 
   const ext = EXT[file.type] ?? "jpg";
   const name = `${userId}-${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;
-  const dir = path.join(process.cwd(), "public", "uploads", "photos");
+  const dir = path.join(process.cwd(), "public", "uploads", subdir);
   await mkdir(dir, { recursive: true });
 
   const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(path.join(dir, name), buffer);
 
-  return { ok: true, url: `/uploads/photos/${name}` };
+  return { ok: true, url: `/uploads/${subdir}/${name}` };
+}
+
+export async function saveFunnyPhoto(
+  file: File | null | undefined,
+  userId: string,
+): Promise<UploadResult> {
+  return saveImageUpload(file, userId, "photos");
+}
+
+export async function saveAvatarImage(
+  file: File | null | undefined,
+  userId: string,
+): Promise<UploadResult> {
+  return saveImageUpload(file, userId, "avatars");
+}
+
+/** Best-effort delete for local upload URLs under /uploads/... */
+export async function deleteLocalUpload(url: string | null | undefined) {
+  if (!url || !url.startsWith("/uploads/")) return;
+  const relative = url.replace(/^\//, "");
+  const full = path.join(process.cwd(), "public", relative);
+  try {
+    await unlink(full);
+  } catch {
+    // ignore missing files
+  }
 }

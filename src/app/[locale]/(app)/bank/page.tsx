@@ -8,6 +8,7 @@ import {
   getBankFeed,
   getBoosterStatus,
   getJackpotPreview,
+  getMemberContributions,
   listActiveBounties,
 } from "@/lib/bank/service";
 import {
@@ -16,6 +17,7 @@ import {
   depositAction,
 } from "@/app/actions/bank";
 import { ContributionFields } from "@/components/bank/contribution-fields";
+import { Avatar } from "@/components/ui/avatar";
 import { prisma } from "@/lib/prisma";
 
 type Props = {
@@ -45,7 +47,10 @@ export default async function BankPage({ params, searchParams }: Props) {
   if (!activeGroup) {
     return (
       <div className="space-y-4">
-        <h1 className="text-display text-3xl font-bold">{t("title")}</h1>
+        <h1 className="text-display flex items-center gap-3 text-3xl font-bold md:text-4xl">
+          <span className="text-4xl leading-none md:text-5xl" aria-hidden>🍻</span>
+          {t("title")}
+        </h1>
         <p className="text-muted">{t("needGroup")}</p>
         <Link
           href="/groups"
@@ -60,15 +65,22 @@ export default async function BankPage({ params, searchParams }: Props) {
   const isKid = session!.isMinor;
   const typeOptions = isKid
     ? [
-        { value: "candy", label: t("candy") },
-        { value: "photo", label: t("photo") },
+        { value: "candy", label: `🍬 ${t("candy")}` },
+        { value: "photo", label: `📷 ${t("photo")}` },
       ]
     : [
-        { value: "beer", label: t("beer") },
-        { value: "soda", label: t("soda") },
+        { value: "beer", label: `🍺 ${t("beer")}` },
+        { value: "soda", label: `🥤 ${t("soda")}` },
       ];
 
-  const [preview, feed, booster, bailout, bounties, upcomingDays] =
+  const reasonEmoji = (reason: string) => {
+    if (reason === "booster") return "⚡";
+    if (reason === "bailout") return "🛟";
+    if (reason === "bounty") return "🎯";
+    return "➕";
+  };
+
+  const [preview, feed, booster, bailout, bounties, upcomingDays, contributions] =
     await Promise.all([
       getJackpotPreview(activeGroup.id),
       getBankFeed(activeGroup.id),
@@ -93,6 +105,7 @@ export default async function BankPage({ params, searchParams }: Props) {
         distinct: ["matchDay"],
         orderBy: { matchDay: "asc" },
       }),
+      getMemberContributions(activeGroup.id),
     ]);
 
   const errorMap: Record<string, string> = {
@@ -138,7 +151,10 @@ export default async function BankPage({ params, searchParams }: Props) {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-display text-3xl font-bold">{t("title")}</h1>
+        <h1 className="text-display flex items-center gap-3 text-3xl font-bold md:text-4xl">
+          <span className="text-4xl leading-none md:text-5xl" aria-hidden>🍻</span>
+          {t("title")}
+        </h1>
         <p className="mt-2 text-sm text-muted">
           {activeGroup.name} · {t("boosterLeft", { count: booster.remaining })}
           <span className="mx-2 text-night-600">·</span>
@@ -161,22 +177,25 @@ export default async function BankPage({ params, searchParams }: Props) {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {(
           [
-            ["beer", preview.vault.beer],
-            ["soda", preview.vault.soda],
-            ["candy", preview.vault.candy],
-            ["photo", preview.vault.photo],
-            ["total", preview.total],
+            ["beer", preview.vault.beer, "🍺"],
+            ["soda", preview.vault.soda, "🥤"],
+            ["candy", preview.vault.candy, "🍬"],
+            ["photo", preview.vault.photo, "📷"],
+            ["total", preview.total, "🏦"],
           ] as const
-        ).map(([key, value]) => (
+        ).map(([key, value, emoji]) => (
           <div
             key={key}
             className="rounded-lg border border-gold-500/15 bg-surface/60 p-5"
           >
-            <p className="text-xs tracking-wide text-muted uppercase">
+            <p className="flex items-center gap-2 text-xs tracking-wide text-muted uppercase">
+              <span className="text-3xl leading-none" aria-hidden>
+                {emoji}
+              </span>
               {t(key)}
             </p>
             <p
-              className={`mt-2 font-mono text-3xl ${
+              className={`mt-3 font-mono text-3xl md:text-4xl ${
                 key === "total" ? "text-foreground" : "text-gold-400"
               }`}
             >
@@ -186,21 +205,134 @@ export default async function BankPage({ params, searchParams }: Props) {
         ))}
       </section>
 
+      <section className="space-y-3 rounded-lg border border-gold-500/15 bg-surface/60 p-5">
+        <div>
+          <h2 className="flex items-center gap-2 text-sm font-medium tracking-wide text-gold-400 uppercase">
+            <span className="text-2xl leading-none" aria-hidden>
+              👥
+            </span>
+            {t("membersTitle")}
+          </h2>
+          <p className="mt-2 text-sm text-muted">{t("membersHint")}</p>
+          <p className="mt-2 text-xs text-silver-300">
+            {t("fairShareLabel")}:{" "}
+            <span className="font-mono text-gold-400">
+              {contributions.fairShare}
+            </span>
+            <span className="mx-2 text-night-600">·</span>
+            {t("averageLabel")}:{" "}
+            <span className="font-mono text-gold-400">
+              {contributions.average.toLocaleString(locale, {
+                maximumFractionDigits: 1,
+              })}
+            </span>
+          </p>
+        </div>
+
+        {contributions.members.length === 0 ? (
+          <p className="text-sm text-muted">{t("membersEmpty")}</p>
+        ) : (
+          <ul className="divide-y divide-gold-500/10 overflow-hidden rounded-md border border-gold-500/10">
+            {contributions.members.map((row) => {
+              const parts = [
+                row.vault.beer > 0
+                  ? `${row.vault.beer} ${t("beerShort")}`
+                  : null,
+                row.vault.soda > 0
+                  ? `${row.vault.soda} ${t("sodaShort")}`
+                  : null,
+                row.vault.candy > 0
+                  ? `${row.vault.candy} ${t("candyShort")}`
+                  : null,
+                row.vault.photo > 0
+                  ? `${row.vault.photo} ${t("photoShort")}`
+                  : null,
+              ].filter(Boolean);
+
+              return (
+                <li
+                  key={row.userId}
+                  className="flex flex-col gap-3 bg-night-900/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <Avatar
+                      name={row.displayName}
+                      src={row.avatarUrl}
+                      size="md"
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">
+                        {row.displayName}
+                        {row.userId === session!.userId ? (
+                          <span className="ml-2 text-xs font-normal text-muted">
+                            {t("youSuffix")}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {t("paidUnits", { count: row.total })}
+                        {parts.length > 0 ? ` · ${parts.join(" · ")}` : null}
+                      </p>
+                      {row.recentPhotos.length > 0 ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {row.recentPhotos.map((url) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              key={url}
+                              src={url}
+                              alt=""
+                              className="h-12 w-12 rounded-md border border-gold-500/20 object-cover"
+                            />
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="shrink-0 sm:text-right">
+                    {row.stillDue > 0 ? (
+                      <span className="inline-flex rounded-md border border-danger/30 bg-danger/10 px-2.5 py-1 font-mono text-sm text-danger">
+                        {t("dueUnits", { count: row.stillDue })}
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-md border border-success/30 bg-success/10 px-2.5 py-1 text-sm text-success">
+                        {t("dueZero")}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       <section className="rounded-lg border border-gold-500/15 bg-surface/60 p-5">
-        <h2 className="text-sm font-medium tracking-wide text-gold-400 uppercase">
+        <h2 className="flex items-center gap-2 text-sm font-medium tracking-wide text-gold-400 uppercase">
+          <span className="text-2xl leading-none" aria-hidden>
+            💰
+          </span>
           {t("jackpotPreview")}
         </h2>
         <ul className="mt-3 space-y-2 text-sm">
-          {preview.standings.map((row) => (
-            <li key={row.userId} className="flex justify-between">
-              <span>
-                {row.rank}. {row.displayName}
+          {preview.standings.map((row) => {
+            const medal =
+              row.rank === 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : null;
+            return (
+            <li key={row.userId} className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex w-8 justify-center text-xl leading-none">
+                  {medal ?? `${row.rank}.`}
+                </span>
+                <Avatar name={row.displayName} src={row.avatarUrl} size="md" />
+                <span className="truncate text-base">{row.displayName}</span>
               </span>
-              <span className="font-mono text-gold-400">
+              <span className="shrink-0 font-mono text-base text-gold-400">
                 {row.units} {t("units")}
               </span>
             </li>
-          ))}
+            );
+          })}
           {preview.standings.length === 0 ? (
             <li className="text-muted">{t("noStandings")}</li>
           ) : null}
@@ -210,7 +342,10 @@ export default async function BankPage({ params, searchParams }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-lg border border-gold-500/15 bg-surface/60 p-5">
-          <h2 className="text-sm font-medium tracking-wide text-gold-400 uppercase">
+          <h2 className="flex items-center gap-2 text-sm font-medium tracking-wide text-gold-400 uppercase">
+            <span className="text-2xl leading-none" aria-hidden>
+              ➕
+            </span>
             {t("depositTitle")}
           </h2>
           <p className="mt-2 text-sm text-muted">
@@ -239,7 +374,10 @@ export default async function BankPage({ params, searchParams }: Props) {
         </section>
 
         <section className="rounded-lg border border-gold-500/15 bg-surface/60 p-5">
-          <h2 className="text-sm font-medium tracking-wide text-gold-400 uppercase">
+          <h2 className="flex items-center gap-2 text-sm font-medium tracking-wide text-gold-400 uppercase">
+            <span className="text-2xl leading-none" aria-hidden>
+              🛟
+            </span>
             {t("bailoutTitle")}
           </h2>
           <p className="mt-2 text-sm text-muted">{t("bailoutHint")}</p>
@@ -287,15 +425,25 @@ export default async function BankPage({ params, searchParams }: Props) {
       </div>
 
       <section className="rounded-lg border border-gold-500/15 bg-surface/60 p-5">
-        <h2 className="text-sm font-medium tracking-wide text-gold-400 uppercase">
+        <h2 className="flex items-center gap-2 text-sm font-medium tracking-wide text-gold-400 uppercase">
+          <span className="text-2xl leading-none" aria-hidden>
+            🎯
+          </span>
           {t("bountyTitle")}
         </h2>
         <p className="mt-2 text-sm text-muted">{t("bountyHint")}</p>
         {bounties.length > 0 ? (
           <ul className="mt-3 space-y-1 text-sm text-silver-300">
             {bounties.map((bounty) => (
-              <li key={bounty.id}>
-                MD {bounty.matchDay} · {bounty.creator.displayName}
+              <li key={bounty.id} className="flex items-center gap-2">
+                <Avatar
+                  name={bounty.creator.displayName}
+                  src={bounty.creator.avatarUrl}
+                  size="md"
+                />
+                <span>
+                  MD {bounty.matchDay} · {bounty.creator.displayName}
+                </span>
               </li>
             ))}
           </ul>
@@ -334,7 +482,10 @@ export default async function BankPage({ params, searchParams }: Props) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-medium tracking-wide text-gold-400 uppercase">
+        <h2 className="flex items-center gap-2 text-sm font-medium tracking-wide text-gold-400 uppercase">
+          <span className="text-2xl leading-none" aria-hidden>
+            📋
+          </span>
           {t("feedTitle")}
         </h2>
         {feed.length === 0 ? (
@@ -346,27 +497,41 @@ export default async function BankPage({ params, searchParams }: Props) {
                 key={tx.id}
                 className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
               >
-                <div className="min-w-0">
-                  <p className="text-foreground">
-                    {tx.user.displayName} · {reasonLabel(tx.reason)}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {new Intl.DateTimeFormat(locale, {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    }).format(tx.createdAt)}
-                  </p>
-                  {tx.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={tx.photoUrl}
-                      alt=""
-                      className="mt-2 max-h-24 rounded-md border border-gold-500/20"
-                    />
-                  ) : null}
+                <div className="flex min-w-0 items-start gap-3">
+                  <Avatar
+                    name={tx.user.displayName}
+                    src={tx.user.avatarUrl}
+                    size="md"
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-foreground">
+                      <span className="mr-1 text-lg leading-none" aria-hidden>
+                        {reasonEmoji(tx.reason)}
+                      </span>
+                      {tx.user.displayName} · {reasonLabel(tx.reason)}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {new Intl.DateTimeFormat(locale, {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }).format(tx.createdAt)}
+                    </p>
+                    {tx.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={tx.photoUrl}
+                        alt=""
+                        className="mt-2 max-h-24 rounded-md border border-gold-500/20"
+                      />
+                    ) : null}
+                  </div>
                 </div>
-                <span className="shrink-0 font-mono text-gold-400">
-                  +{tx.amount} {typeShort(tx.drinkType)}
+                <span className="shrink-0 font-mono text-base text-gold-400">
+                  +{tx.amount}{" "}
+                  <span className="text-xl leading-none" aria-hidden>
+                    {typeShort(tx.drinkType)}
+                  </span>
                 </span>
               </li>
             ))}

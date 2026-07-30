@@ -86,6 +86,7 @@ export default async function ChatPage({ params, searchParams }: Props) {
           createdAt: m.createdAt.toISOString(),
           userId: m.user.id,
           displayName: m.user.displayName,
+          avatarUrl: m.user.avatarUrl,
         }))}
         labels={{
           placeholder: t("placeholder"),

@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import { Syne, DM_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { getSession } from "@/lib/auth/session";
+import { getThemeCookie } from "@/lib/auth/preferences";
+import { getUserPublicProfile } from "@/lib/auth/avatar";
+import { DEFAULT_THEME, resolveThemeId } from "@/lib/themes";
 import "../globals.css";
 
 const syne = Syne({
@@ -18,14 +22,30 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "CL Tippspiel",
-    template: "%s · CL Tippspiel",
-  },
-  description:
-    "Champions-League-Tippspiel mit Freunden — tippen, jackpotten, gewinnen.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const title = t("title");
+  return {
+    title: {
+      default: title,
+      template: `%s · ${title}`,
+    },
+    description: t("description"),
+    applicationName: title,
+    icons: {
+      icon: [
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/icon", type: "image/png", sizes: "32x32" },
+      ],
+      apple: [{ url: "/apple-icon", type: "image/png", sizes: "180x180" }],
+    },
+  };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -46,12 +66,21 @@ export default async function LocaleLayout({ children, params }: Props) {
   setRequestLocale(locale);
   const messages = await getMessages();
 
+  const session = await getSession();
+  let themeId = (await getThemeCookie()) ?? DEFAULT_THEME;
+  if (session) {
+    const profile = await getUserPublicProfile(session.userId);
+    themeId = resolveThemeId(profile?.themeId ?? session.themeId ?? themeId);
+  }
+
   return (
     <html
       lang={locale}
+      data-theme={themeId}
       className={`${syne.variable} ${dmSans.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="flex min-h-full flex-col font-sans">
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>

@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
+import { SiteFooter } from "@/components/layout/site-footer";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -13,6 +14,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("home");
   const tNav = await getTranslations("nav");
+  const f = await getTranslations("footer");
 
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden">
@@ -28,6 +30,12 @@ export default async function HomePage({ params, searchParams }: Props) {
         <div className="flex items-center gap-3">
           <LocaleSwitcher />
           <Link
+            href="/contact"
+            className="rounded-md px-3 py-2 text-sm text-silver-300 transition hover:text-foreground"
+          >
+            {f("contact")}
+          </Link>
+          <Link
             href="/login"
             className="rounded-md px-3 py-2 text-sm text-silver-300 transition hover:text-foreground"
           >
@@ -36,7 +44,7 @@ export default async function HomePage({ params, searchParams }: Props) {
         </div>
       </header>
 
-      <section className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 pb-24 pt-8 md:px-10">
+      <section className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 pb-16 pt-8 md:px-10">
         {query.deleted === "1" ? (
           <p className="mb-6 rounded-md border border-gold-500/20 bg-night-800/60 px-4 py-3 text-sm text-silver-300">
             {t("accountDeleted")}
@@ -66,6 +74,10 @@ export default async function HomePage({ params, searchParams }: Props) {
           </Link>
         </div>
       </section>
+
+      <div className="relative z-10">
+        <SiteFooter />
+      </div>
     </main>
   );
 }

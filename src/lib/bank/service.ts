@@ -38,7 +38,7 @@ export async function getBankFeed(groupId: string, take = 30) {
   return prisma.drinkBankTransaction.findMany({
     where: { groupId },
     include: {
-      user: { select: { displayName: true, birthYear: true } },
+      user: { select: { displayName: true, birthYear: true, avatarUrl: true } },
       match: {
         include: {
           homeTeam: { select: { shortName: true, name: true } },
@@ -49,6 +49,110 @@ export async function getBankFeed(groupId: string, take = 30) {
     orderBy: { createdAt: "desc" },
     take,
   });
+}
+
+export type MemberContribution = {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  vault: DrinkUnit;
+  total: number;
+  /** Units still needed to reach the equal share (floor of group total / members). */
+  stillDue: number;
+  /** personal − average (negative = below fair share). */
+  delta: number;
+  recentPhotos: string[];
+};
+
+/** Per-member vault breakdown so the group sees who paid what and who still owes. */
+export async function getMemberContributions(
+  groupId: string,
+): Promise<{
+  members: MemberContribution[];
+  average: number;
+  fairShare: number;
+  total: number;
+  memberCount: number;
+}> {
+  const [members, txs] = await Promise.all([
+    prisma.groupMember.findMany({
+      where: { groupId },
+      include: {
+        user: {
+          select: { id: true, displayName: true, avatarUrl: true },
+        },
+      },
+      orderBy: { joinedAt: "asc" },
+    }),
+    prisma.drinkBankTransaction.findMany({
+      where: { groupId },
+      select: {
+        userId: true,
+        amount: true,
+        drinkType: true,
+        photoUrl: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  const byUser = new Map<
+    string,
+    { vault: DrinkUnit; photos: string[] }
+  >();
+
+  for (const m of members) {
+    byUser.set(m.userId, { vault: emptyVault(), photos: [] });
+  }
+
+  for (const tx of txs) {
+    const row = byUser.get(tx.userId);
+    if (!row) continue;
+    if (tx.drinkType === "beer") row.vault.beer += tx.amount;
+    else if (tx.drinkType === "soda") row.vault.soda += tx.amount;
+    else if (tx.drinkType === "candy") row.vault.candy += tx.amount;
+    else if (tx.drinkType === "photo") {
+      row.vault.photo += tx.amount;
+      if (tx.photoUrl && row.photos.length < 4) {
+        row.photos.push(tx.photoUrl);
+      }
+    }
+  }
+
+  const memberCount = members.length;
+  const total = [...byUser.values()].reduce(
+    (sum, row) => sum + vaultTotal(row.vault),
+    0,
+  );
+  const average = memberCount > 0 ? total / memberCount : 0;
+  const fairShare = memberCount > 0 ? Math.floor(total / memberCount) : 0;
+
+  const rows: MemberContribution[] = members.map((m) => {
+    const data = byUser.get(m.userId) ?? {
+      vault: emptyVault(),
+      photos: [] as string[],
+    };
+    const personal = vaultTotal(data.vault);
+    return {
+      userId: m.userId,
+      displayName: m.user.displayName,
+      avatarUrl: m.user.avatarUrl,
+      vault: data.vault,
+      total: personal,
+      stillDue: Math.max(0, fairShare - personal),
+      delta: personal - average,
+      recentPhotos: data.photos,
+    };
+  });
+
+  rows.sort((a, b) => {
+    if (b.stillDue !== a.stillDue) return b.stillDue - a.stillDue;
+    if (a.total !== b.total) return a.total - b.total;
+    return a.displayName.localeCompare(b.displayName, "de");
+  });
+
+  return { members: rows, average, fairShare, total, memberCount };
 }
 
 export async function getJackpotPreview(groupId: string) {
@@ -528,7 +632,7 @@ export async function listActiveBounties(groupId: string) {
   return prisma.bounty.findMany({
     where: { groupId, status: "active" },
     include: {
-      creator: { select: { displayName: true } },
+      creator: { select: { displayName: true, avatarUrl: true } },
     },
     orderBy: { matchDay: "asc" },
   });

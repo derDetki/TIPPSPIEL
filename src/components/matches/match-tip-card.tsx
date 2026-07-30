@@ -1,6 +1,7 @@
 import { saveTipAction, clearTipAction, finishMatchAction } from "@/app/actions/matches";
 import { BoosterForm } from "@/components/matches/booster-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { TeamCrest } from "@/components/teams/team-crest";
 import type { MatchWithTip } from "@/lib/matches/predictions";
 
 function teamLabel(team: MatchWithTip["homeTeam"]) {
@@ -91,10 +92,24 @@ export function MatchTipCard({
               <span className="ml-2 text-gold-400">· {labels.knockout}</span>
             ) : null}
           </p>
-          <h3 className="mt-1 text-base font-semibold text-foreground">
-            {teamLabel(match.homeTeam)}{" "}
-            <span className="text-muted">vs</span>{" "}
-            {teamLabel(match.awayTeam)}
+          <h3 className="mt-2 flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
+            <span className="inline-flex items-center gap-2">
+              <TeamCrest
+                teamName={match.homeTeam.name}
+                crestUrl={match.homeTeam.crestUrl}
+                size="lg"
+              />
+              {teamLabel(match.homeTeam)}
+            </span>
+            <span className="text-muted">vs</span>
+            <span className="inline-flex items-center gap-2">
+              <TeamCrest
+                teamName={match.awayTeam.name}
+                crestUrl={match.awayTeam.crestUrl}
+                size="lg"
+              />
+              {teamLabel(match.awayTeam)}
+            </span>
           </h3>
         </div>
         <span
@@ -111,9 +126,21 @@ export function MatchTipCard({
       </div>
 
       {match.status === "FINISHED" ? (
-        <p className="mt-3 font-mono text-2xl text-gold-400">
-          {match.homeScore} : {match.awayScore}
-        </p>
+        <div className="mt-3 flex items-center gap-3 font-mono text-2xl text-gold-400">
+          <TeamCrest
+            teamName={match.homeTeam.name}
+            crestUrl={match.homeTeam.crestUrl}
+            size="md"
+          />
+          <span>
+            {match.homeScore} : {match.awayScore}
+          </span>
+          <TeamCrest
+            teamName={match.awayTeam.name}
+            crestUrl={match.awayTeam.crestUrl}
+            size="md"
+          />
+        </div>
       ) : null}
 
       {match.tip ? (
@@ -146,7 +173,12 @@ export function MatchTipCard({
           <input type="hidden" name="groupId" value={groupId} />
           <input type="hidden" name="matchId" value={match.id} />
           <label className="space-y-1">
-            <span className="block text-[11px] tracking-wide text-muted uppercase">
+            <span className="flex items-center gap-1.5 text-[11px] tracking-wide text-muted uppercase">
+              <TeamCrest
+                teamName={match.homeTeam.name}
+                crestUrl={match.homeTeam.crestUrl}
+                size="sm"
+              />
               {labels.home}
             </span>
             <input
@@ -161,7 +193,12 @@ export function MatchTipCard({
           </label>
           <span className="pb-2 text-muted">:</span>
           <label className="space-y-1">
-            <span className="block text-[11px] tracking-wide text-muted uppercase">
+            <span className="flex items-center gap-1.5 text-[11px] tracking-wide text-muted uppercase">
+              <TeamCrest
+                teamName={match.awayTeam.name}
+                crestUrl={match.awayTeam.crestUrl}
+                size="sm"
+              />
               {labels.away}
             </span>
             <input

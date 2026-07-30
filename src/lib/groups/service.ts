@@ -226,7 +226,12 @@ export async function getGroupDetail(groupId: string, userId: string) {
           members: {
             include: {
               user: {
-                select: { id: true, displayName: true, email: true },
+                select: {
+                  id: true,
+                  displayName: true,
+                  email: true,
+                  avatarUrl: true,
+                },
               },
             },
             orderBy: { joinedAt: "asc" },

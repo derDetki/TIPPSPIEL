@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { LocaleSwitcher } from "./locale-switcher";
 import { GroupSwitcher } from "./group-switcher";
 import { logoutAction } from "@/app/actions/auth";
+import { Avatar } from "@/components/ui/avatar";
+import { SiteFooter } from "@/components/layout/site-footer";
 import type { SessionUser } from "@/lib/auth/session";
 import type { GroupSummary } from "@/lib/groups/service";
 
@@ -30,6 +32,7 @@ export async function AppShell({
 }) {
   const t = await getTranslations("nav");
   const g = await getTranslations("groups");
+  const h = await getTranslations("home");
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -39,7 +42,7 @@ export async function AppShell({
             href="/dashboard"
             className="text-display text-sm font-bold tracking-[0.18em] text-gold-400 uppercase"
           >
-            CL Tippspiel
+            {h("brand")}
           </Link>
           <div className="flex items-center gap-2">
             <GroupSwitcher
@@ -47,16 +50,20 @@ export async function AppShell({
               activeGroupId={activeGroupId}
               label={g("switcher")}
             />
-            <span className="hidden text-xs text-silver-300 sm:inline">
-              {user.displayName}
-            </span>
-            <LocaleSwitcher />
             <Link
               href="/profile"
-              className="rounded-md px-2 py-1.5 text-xs text-silver-300 hover:text-foreground"
+              className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-night-700/50"
             >
-              {t("profile")}
+              <Avatar
+                name={user.displayName}
+                src={user.avatarUrl}
+                size="md"
+              />
+              <span className="hidden text-xs text-silver-300 sm:inline">
+                {user.displayName}
+              </span>
             </Link>
+            <LocaleSwitcher persist />
             <form action={logoutAction}>
               <button
                 type="submit"
@@ -80,6 +87,7 @@ export async function AppShell({
         </nav>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <SiteFooter />
     </div>
   );
 }

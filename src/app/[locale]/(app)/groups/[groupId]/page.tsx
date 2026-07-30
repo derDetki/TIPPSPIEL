@@ -13,6 +13,7 @@ import {
 } from "@/app/actions/groups";
 import { CopyInviteButton } from "@/components/groups/copy-invite-button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { Avatar } from "@/components/ui/avatar";
 
 type Props = {
   params: Promise<{ locale: string; groupId: string }>;
@@ -161,11 +162,18 @@ export default async function GroupDetailPage({ params, searchParams }: Props) {
               key={member.id}
               className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
             >
-              <span className="text-foreground">
-                {member.user.displayName}
-                {member.userId === session!.userId ? (
-                  <span className="ml-2 text-xs text-muted">({t("you")})</span>
-                ) : null}
+              <span className="flex min-w-0 items-center gap-2 text-foreground">
+                <Avatar
+                  name={member.user.displayName}
+                  src={member.user.avatarUrl}
+                  size="md"
+                />
+                <span className="truncate">
+                  {member.user.displayName}
+                  {member.userId === session!.userId ? (
+                    <span className="ml-2 text-xs text-muted">({t("you")})</span>
+                  ) : null}
+                </span>
               </span>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-muted">

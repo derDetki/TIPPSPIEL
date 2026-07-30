@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureMockMatchesSeeded, seedMockMatches } from "@/lib/matches/seed";
+import { syncFootballData } from "@/lib/matches/sync";
 import {
   resolveAllActiveBounties,
   scoreFinishedMatches,
 } from "@/lib/matches/scoring";
-import { fetchClMatches, fetchClTeams } from "@/lib/football-data";
 
 /**
  * Sync matches: uses football-data.org when FOOTBALL_DATA_API_KEY is set,
- * otherwise refreshes mock demo fixtures.
+ * otherwise refreshes mock demo fixtures (including crests).
  */
 export async function GET(request: NextRequest) {
   const secret = request.headers.get("authorization");
@@ -22,18 +22,13 @@ export async function GET(request: NextRequest) {
 
   if (apiKey) {
     try {
-      const [teams, matches] = await Promise.all([
-        fetchClTeams(),
-        fetchClMatches(),
-      ]);
+      const synced = await syncFootballData();
       const scored = await scoreFinishedMatches();
       await resolveAllActiveBounties();
       return NextResponse.json({
         ok: true,
         mode: "api",
-        teams: teams.teams.length,
-        matches: matches.matches.length,
-        note: "API fetch ok — full upsert wiring can be expanded; scoring ran on local FINISHED matches",
+        synced,
         scored,
       });
     } catch (error) {
@@ -51,6 +46,8 @@ export async function GET(request: NextRequest) {
   const seeded = await ensureMockMatchesSeeded();
   if ("skipped" in seeded && seeded.skipped) {
     await seedMockMatches();
+  } else {
+    await seedMockMatches();
   }
   const scored = await scoreFinishedMatches();
   await resolveAllActiveBounties();
@@ -62,3 +59,5 @@ export async function GET(request: NextRequest) {
     scored,
   });
 }
+
+export const POST = GET;

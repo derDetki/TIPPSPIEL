@@ -42,12 +42,14 @@ export async function listMatchesForGroup(input: {
         name: match.homeTeam.name,
         shortName: match.homeTeam.shortName,
         tla: match.homeTeam.tla,
+        crestUrl: match.homeTeam.crestUrl,
       },
       awayTeam: {
         id: match.awayTeam.id,
         name: match.awayTeam.name,
         shortName: match.awayTeam.shortName,
         tla: match.awayTeam.tla,
+        crestUrl: match.awayTeam.crestUrl,
       },
       tip: tip
         ? {
@@ -194,7 +196,7 @@ export async function getGroupStandings(groupId: string) {
   const members = await prisma.groupMember.findMany({
     where: { groupId },
     include: {
-      user: { select: { id: true, displayName: true } },
+      user: { select: { id: true, displayName: true, avatarUrl: true } },
     },
   });
 
@@ -253,6 +255,7 @@ export async function getGroupStandings(groupId: string) {
     .map((m) => ({
       userId: m.user.id,
       displayName: m.user.displayName,
+      avatarUrl: m.user.avatarUrl,
       points: pointsByUser.get(m.user.id) ?? 0,
     }))
     .sort(

@@ -107,7 +107,12 @@ export default async function MatchesPage({ params, searchParams }: Props) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-display text-3xl font-bold">{t("title")}</h1>
+          <h1 className="text-display flex items-center gap-3 text-3xl font-bold md:text-4xl">
+            <span className="text-4xl leading-none md:text-5xl" aria-hidden>
+              ⚽
+            </span>
+            {t("title")}
+          </h1>
           <p className="mt-2 text-sm text-muted">
             {t("forGroup")}:{" "}
             <Link

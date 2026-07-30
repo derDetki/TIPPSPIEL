@@ -53,6 +53,8 @@ next-env.d.ts
 # user uploads
 /public/uploads/photos/*
 !/public/uploads/photos/.gitignore
+/public/uploads/avatars/*
+!/public/uploads/avatars/.gitignore
 
 # agent tooling noise
 .agents/

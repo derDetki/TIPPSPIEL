@@ -12,6 +12,8 @@ export type SessionUser = {
   preferredLocale: string;
   birthYear: number;
   isMinor: boolean;
+  avatarUrl: string | null;
+  themeId: string;
 };
 
 function getSecret() {
@@ -28,6 +30,8 @@ export async function createSessionToken(user: SessionUser) {
     displayName: user.displayName,
     preferredLocale: user.preferredLocale,
     birthYear: user.birthYear,
+    avatarUrl: user.avatarUrl,
+    themeId: user.themeId,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.userId)
@@ -63,6 +67,10 @@ export async function verifySessionToken(
           : "de",
       birthYear,
       isMinor: isMinor(birthYear),
+      avatarUrl:
+        typeof payload.avatarUrl === "string" ? payload.avatarUrl : null,
+      themeId:
+        typeof payload.themeId === "string" ? payload.themeId : "cl-night",
     };
   } catch {
     return null;

@@ -3,6 +3,7 @@ export type MockTeam = {
   name: string;
   shortName: string;
   tla: string;
+  crestUrl: string;
 };
 
 export type MockMatch = {
@@ -18,19 +19,95 @@ export type MockMatch = {
   awayScore?: number;
 };
 
+function crest(externalId: number) {
+  return `https://crests.football-data.org/${externalId}.png`;
+}
+
 export const MOCK_TEAMS: MockTeam[] = [
-  { externalId: 5, name: "FC Bayern München", shortName: "Bayern", tla: "FCB" },
-  { externalId: 81, name: "FC Barcelona", shortName: "Barça", tla: "FCBAR" },
-  { externalId: 86, name: "Real Madrid", shortName: "Real Madrid", tla: "RMA" },
-  { externalId: 65, name: "Manchester City", shortName: "Man City", tla: "MCI" },
-  { externalId: 64, name: "Liverpool FC", shortName: "Liverpool", tla: "LIV" },
-  { externalId: 108, name: "Inter", shortName: "Inter", tla: "INT" },
-  { externalId: 524, name: "Paris Saint-Germain", shortName: "PSG", tla: "PSG" },
-  { externalId: 4, name: "Borussia Dortmund", shortName: "Dortmund", tla: "BVB" },
-  { externalId: 113, name: "AC Milan", shortName: "Milan", tla: "ACM" },
-  { externalId: 78, name: "Atlético Madrid", shortName: "Atlético", tla: "ATM" },
-  { externalId: 61, name: "Chelsea FC", shortName: "Chelsea", tla: "CHE" },
-  { externalId: 503, name: "FC Porto", shortName: "Porto", tla: "FCP" },
+  {
+    externalId: 5,
+    name: "FC Bayern München",
+    shortName: "Bayern",
+    tla: "FCB",
+    crestUrl: crest(5),
+  },
+  {
+    externalId: 81,
+    name: "FC Barcelona",
+    shortName: "Barça",
+    tla: "FCBAR",
+    crestUrl: crest(81),
+  },
+  {
+    externalId: 86,
+    name: "Real Madrid",
+    shortName: "Real Madrid",
+    tla: "RMA",
+    crestUrl: crest(86),
+  },
+  {
+    externalId: 65,
+    name: "Manchester City",
+    shortName: "Man City",
+    tla: "MCI",
+    crestUrl: crest(65),
+  },
+  {
+    externalId: 64,
+    name: "Liverpool FC",
+    shortName: "Liverpool",
+    tla: "LIV",
+    crestUrl: crest(64),
+  },
+  {
+    externalId: 108,
+    name: "Inter",
+    shortName: "Inter",
+    tla: "INT",
+    crestUrl: crest(108),
+  },
+  {
+    externalId: 524,
+    name: "Paris Saint-Germain",
+    shortName: "PSG",
+    tla: "PSG",
+    crestUrl: crest(524),
+  },
+  {
+    externalId: 4,
+    name: "Borussia Dortmund",
+    shortName: "Dortmund",
+    tla: "BVB",
+    crestUrl: crest(4),
+  },
+  {
+    externalId: 113,
+    name: "AC Milan",
+    shortName: "Milan",
+    tla: "ACM",
+    crestUrl: crest(113),
+  },
+  {
+    externalId: 78,
+    name: "Atlético Madrid",
+    shortName: "Atlético",
+    tla: "ATM",
+    crestUrl: crest(78),
+  },
+  {
+    externalId: 61,
+    name: "Chelsea FC",
+    shortName: "Chelsea",
+    tla: "CHE",
+    crestUrl: crest(61),
+  },
+  {
+    externalId: 503,
+    name: "FC Porto",
+    shortName: "Porto",
+    tla: "FCP",
+    crestUrl: crest(503),
+  },
 ];
 
 /** Demo fixture list — offsets relative to seed time. */

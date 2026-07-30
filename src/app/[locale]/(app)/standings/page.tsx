@@ -5,6 +5,7 @@ import { redirect } from "@/i18n/navigation";
 import { getActiveGroupId, listUserGroups } from "@/lib/groups/service";
 import { getGroupStandings } from "@/lib/matches/predictions";
 import { scoreFinishedMatches } from "@/lib/matches/scoring";
+import { Avatar } from "@/components/ui/avatar";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -45,7 +46,12 @@ export default async function StandingsPage({ params }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-display text-3xl font-bold">{t("title")}</h1>
+        <h1 className="text-display flex items-center gap-3 text-3xl font-bold md:text-4xl">
+          <span className="text-4xl leading-none md:text-5xl" aria-hidden>
+            🏆
+          </span>
+          {t("title")}
+        </h1>
         <p className="mt-2 text-sm text-muted">
           {activeGroup.name} · {activeGroup.season}
         </p>
@@ -61,23 +67,49 @@ export default async function StandingsPage({ params }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
+            {rows.map((row, index) => {
+              const medal =
+                index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : null;
+              return (
               <tr
                 key={row.userId}
                 className="border-b border-gold-500/5 last:border-0"
               >
-                <td className="px-4 py-3 text-muted">{index + 1}</td>
+                <td className="px-4 py-3 text-muted">
+                  <span className="inline-flex w-10 justify-center text-2xl leading-none">
+                    {medal ?? (
+                      <span className="text-base font-medium">{index + 1}</span>
+                    )}
+                  </span>
+                </td>
                 <td className="px-4 py-3">
-                  {row.displayName}
-                  {row.userId === session!.userId ? (
-                    <span className="ml-2 text-xs text-gold-400">({t("you")})</span>
+                  <span className="inline-flex items-center gap-3">
+                    <Avatar
+                      name={row.displayName}
+                      src={row.avatarUrl}
+                      size="md"
+                    />
+                    <span className="text-base">
+                      {row.displayName}
+                      {row.userId === session!.userId ? (
+                        <span className="ml-2 text-xs text-gold-400">
+                          ({t("you")})
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-right font-mono text-lg text-gold-400">
+                  {row.points}
+                  {index === 0 ? (
+                    <span className="ml-2 text-xl leading-none" aria-hidden>
+                      ⚽
+                    </span>
                   ) : null}
                 </td>
-                <td className="px-4 py-3 text-right font-mono text-gold-400">
-                  {row.points}
-                </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

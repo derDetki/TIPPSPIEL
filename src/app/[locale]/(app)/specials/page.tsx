@@ -16,6 +16,7 @@ import {
   saveSpecialAction,
 } from "@/app/actions/specials";
 import { ensureMockMatchesSeeded } from "@/lib/matches/seed";
+import { TeamCrest } from "@/components/teams/team-crest";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -65,10 +66,12 @@ export default async function SpecialsPage({ params, searchParams }: Props) {
 
   const champ = picks.find((p) => p.type === "champ");
   const finalist = picks.find((p) => p.type === "finalist");
-  const teamName = (id: string | undefined) =>
-    teams.find((team) => team.id === id)?.shortName ||
-    teams.find((team) => team.id === id)?.name ||
-    "–";
+  const findTeam = (id: string | undefined) =>
+    teams.find((team) => team.id === id);
+  const teamName = (id: string | undefined) => {
+    const team = findTeam(id);
+    return team?.shortName || team?.name || "–";
+  };
 
   const banner =
     query.saved === "champ"
@@ -110,11 +113,16 @@ export default async function SpecialsPage({ params, searchParams }: Props) {
         </h2>
         <p className="mt-2 text-sm text-muted">{t("champHint")}</p>
         {champ ? (
-          <p className="mt-3 text-sm text-silver-300">
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-silver-300">
             {t("current")}:{" "}
+            <TeamCrest
+              teamName={teamName(champ.value)}
+              crestUrl={findTeam(champ.value)?.crestUrl}
+              size="lg"
+            />
             <span className="text-foreground">{teamName(champ.value)}</span>
             {champ.pointsAwarded != null ? (
-              <span className="ml-2 text-gold-400">
+              <span className="text-gold-400">
                 · {champ.pointsAwarded} {t("points")}
               </span>
             ) : null}
@@ -152,11 +160,16 @@ export default async function SpecialsPage({ params, searchParams }: Props) {
         </h2>
         <p className="mt-2 text-sm text-muted">{t("finalistHint")}</p>
         {finalist ? (
-          <p className="mt-3 text-sm text-silver-300">
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-silver-300">
             {t("current")}:{" "}
+            <TeamCrest
+              teamName={teamName(finalist.value)}
+              crestUrl={findTeam(finalist.value)?.crestUrl}
+              size="lg"
+            />
             <span className="text-foreground">{teamName(finalist.value)}</span>
             {finalist.pointsAwarded != null ? (
-              <span className="ml-2 text-gold-400">
+              <span className="text-gold-400">
                 · {finalist.pointsAwarded} {t("points")}
               </span>
             ) : null}

@@ -9,7 +9,10 @@ import {
   logoutUser,
   registerUser,
 } from "@/lib/auth/service";
+import { clearUserAvatar, updateUserAvatar } from "@/lib/auth/avatar";
+import { updateUserPreferences } from "@/lib/auth/preferences";
 import { getSession } from "@/lib/auth/session";
+import { revalidatePath } from "next/cache";
 
 function formString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -44,7 +47,7 @@ export async function loginAction(formData: FormData) {
 
   redirect({
     href: result.reactivated ? "/dashboard?reactivated=1" : "/dashboard",
-    locale,
+    locale: result.user.preferredLocale || locale,
   });
 }
 
@@ -73,7 +76,7 @@ export async function registerAction(formData: FormData) {
 
   redirect({
     href: result.reactivated ? "/dashboard?reactivated=1" : "/dashboard",
-    locale,
+    locale: result.user.preferredLocale || locale,
   });
 }
 
@@ -103,4 +106,67 @@ export async function deleteAccountAction() {
   }
   await deleteUserPermanently(session.userId);
   redirect({ href: "/?deleted=1", locale });
+}
+
+export async function updateAvatarAction(formData: FormData) {
+  const locale = await getLocale();
+  const session = await getSession();
+  if (!session) {
+    redirect({ href: "/login", locale });
+    return;
+  }
+
+  const file = formData.get("avatar");
+  const result = await updateUserAvatar({
+    userId: session.userId,
+    file: file instanceof File ? file : null,
+  });
+
+  if (!result.ok) {
+    redirect({ href: `/profile?error=${result.error}`, locale });
+    return;
+  }
+
+  revalidatePath(`/${locale}/profile`);
+  redirect({ href: "/profile?avatar=1", locale });
+}
+
+export async function removeAvatarAction() {
+  const locale = await getLocale();
+  const session = await getSession();
+  if (!session) {
+    redirect({ href: "/login", locale });
+    return;
+  }
+
+  await clearUserAvatar(session.userId);
+  revalidatePath(`/${locale}/profile`);
+  redirect({ href: "/profile?avatarRemoved=1", locale });
+}
+
+export async function updatePreferencesAction(formData: FormData) {
+  const locale = await getLocale();
+  const session = await getSession();
+  if (!session) {
+    redirect({ href: "/login", locale });
+    return;
+  }
+
+  const preferredLocale = formString(formData, "preferredLocale");
+  const themeId = formString(formData, "themeId");
+
+  const result = await updateUserPreferences({
+    userId: session.userId,
+    preferredLocale: preferredLocale || undefined,
+    themeId: themeId || undefined,
+  });
+
+  if (!result.ok) {
+    redirect({ href: `/profile?error=${result.error}`, locale });
+    return;
+  }
+
+  const targetLocale = result.preferredLocale;
+  revalidatePath(`/${targetLocale}/profile`);
+  redirect({ href: "/profile?prefs=1", locale: targetLocale });
 }
