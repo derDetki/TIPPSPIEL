@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  /* CL Nachtblau + Gold */
+  --night-950: #060b14;
+  --night-900: #0b1426;
+  --night-800: #0f1c33;
+  --night-700: #152238;
+  --night-600: #1c2f4a;
+  --gold-400: #e8c547;
+  --gold-500: #c9a227;
+  --gold-600: #a6851d;
+  --silver-300: #c5ced9;
+  --silver-500: #8b97a8;
+  --surface: #101a2c;
+  --surface-elevated: #162338;
+  --border: color-mix(in oklab, var(--gold-500) 18%, transparent);
+  --ring: color-mix(in oklab, var(--gold-400) 45%, transparent);
+
+  --background: var(--night-900);
+  --foreground: #eef2f7;
+  --muted: var(--silver-500);
+  --accent: var(--gold-500);
+  --accent-foreground: var(--night-950);
+  --danger: #d45454;
+  --success: #3dba7e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-night-950: var(--night-950);
+  --color-night-900: var(--night-900);
+  --color-night-800: var(--night-800);
+  --color-night-700: var(--night-700);
+  --color-night-600: var(--night-600);
+  --color-gold-400: var(--gold-400);
+  --color-gold-500: var(--gold-500);
+  --color-gold-600: var(--gold-600);
+  --color-silver-300: var(--silver-300);
+  --color-silver-500: var(--silver-500);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-display: var(--font-syne);
+  --font-sans: var(--font-dm-sans);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background:
+      radial-gradient(
+        ellipse 120% 80% at 50% -20%,
+        color-mix(in oklab, var(--gold-500) 14%, transparent),
+        transparent 55%
+      ),
+      radial-gradient(
+        ellipse 80% 50% at 100% 0%,
+        color-mix(in oklab, #1a3a6e 35%, transparent),
+        transparent 50%
+      ),
+      linear-gradient(180deg, var(--night-800), var(--night-950));
+    background-attachment: fixed;
+    color: var(--foreground);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--gold-500) 40%, transparent);
+    color: var(--foreground);
+  }
+}
+
+@layer utilities {
+  .text-display {
+    font-family: var(--font-display), var(--font-sans), sans-serif;
+  }
+
+  .gold-text {
+    background: linear-gradient(135deg, var(--gold-400), var(--gold-600));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .stadium-grid {
+    background-image:
+      linear-gradient(
+        color-mix(in oklab, var(--gold-500) 6%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--gold-500) 6%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+  }
+}
